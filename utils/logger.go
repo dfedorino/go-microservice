@@ -22,7 +22,9 @@ type AuditLog struct {
 	closed bool
 }
 
-func NewAuditLog(logger *log.Logger) *AuditLog {
+type NotificationSink func(AuditEvent) error
+
+func NewAuditLog(logger *log.Logger, notify NotificationSink) *AuditLog {
 	audit := &AuditLog{
 		events: make(chan AuditEvent, 128),
 		done:   make(chan struct{}),
@@ -35,6 +37,11 @@ func NewAuditLog(logger *log.Logger) *AuditLog {
 				continue
 			}
 			logger.Printf("audit action=%s user_id=%d", event.Action, event.UserID)
+			if notify != nil {
+				if err := notify(event); err != nil {
+					logger.Printf("notification action=%s user_id=%d: %v", event.Action, event.UserID, err)
+				}
+			}
 		}
 	}()
 	return audit

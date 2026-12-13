@@ -28,7 +28,11 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	audit := utils.NewAuditLog(log.Default())
+	notify, err := services.NewNotificationSink(ctx)
+	if err != nil {
+		return err
+	}
+	audit := utils.NewAuditLog(log.Default(), notify)
 	defer audit.Close()
 
 	router := mux.NewRouter()
