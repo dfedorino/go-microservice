@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go-microservice/handlers"
+	"go-microservice/metrics"
 	"go-microservice/services"
 	"go-microservice/utils"
 
@@ -31,6 +32,13 @@ func run() error {
 	defer audit.Close()
 
 	router := mux.NewRouter()
+	httpMetrics := metrics.NewHTTPMetrics()
+	router.Handle("/metrics", httpMetrics.Handler()).Methods(http.MethodGet)
+	router.Use(httpMetrics.Middleware)
+	router.NotFoundHandler = httpMetrics.Middleware(http.NotFoundHandler())
+	router.MethodNotAllowedHandler = httpMetrics.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	}))
 	handlers.NewUserHandler(services.NewUserService(), audit).Register(router)
 
 	server := &http.Server{
