@@ -34,7 +34,7 @@ func run() error {
 	router := mux.NewRouter()
 	httpMetrics := metrics.NewHTTPMetrics()
 	router.Handle("/metrics", httpMetrics.Handler()).Methods(http.MethodGet)
-	router.Use(httpMetrics.Middleware)
+	router.Use(httpMetrics.Middleware, utils.NewRateLimitMiddleware(1000, 5000))
 	router.NotFoundHandler = httpMetrics.Middleware(http.NotFoundHandler())
 	router.MethodNotAllowedHandler = httpMetrics.Middleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
